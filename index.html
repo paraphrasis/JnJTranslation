@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J&J Translation Review Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;background:#f5f6f8;color:#1a1a2e}
+  :root{--accent:#2563eb;--green:#16a34a;--yellow:#ca8a04;--blue:#0891b2;--gray:#6b7280;--border:#e2e8f0;--radius:6px}
+
+  header{background:#fff;border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-weight:700;font-size:15px;color:var(--accent);white-space:nowrap}
+  .lang-group{display:flex;align-items:center;gap:8px}
+  .lang-group label{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase}
+  select{border:1px solid var(--border);border-radius:var(--radius);padding:5px 8px;font-size:12px;background:#fff;cursor:pointer}
+  select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .arrow{color:var(--gray);font-size:16px}
+  .header-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{padding:6px 14px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#1d4ed8}
+  .btn-outline{background:#fff;color:#374151;border:1px solid var(--border)}
+  .btn-outline:hover{background:#f9fafb}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-green:hover{background:#15803d}
+  .btn-lw{background:#7c3aed;color:#fff}
+  .btn-lw:hover{background:#6d28d9}
+  .btn-lw:disabled{background:#c4b5fd;cursor:not-allowed}
+  .btn-sm{padding:4px 10px;font-size:11px}
+
+  .main{display:flex;flex-direction:column;height:calc(100vh - 52px)}
+
+  .input-area{background:#fff;border-bottom:1px solid var(--border);padding:14px 20px}
+  .input-area h3{font-size:12px;font-weight:700;color:var(--gray);text-transform:uppercase;margin-bottom:8px}
+  .instructions{margin-bottom:14px;background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px}
+  .instructions ol{margin-left:16px;line-height:1.9;font-size:12px;color:#374151}
+  .input-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .input-panels textarea{width:100%;height:100px;border:1px solid var(--border);border-radius:var(--radius);padding:8px;font-size:12px;resize:vertical;font-family:inherit}
+  .input-panels textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .input-actions{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  .tm-note{font-size:11px;color:var(--gray);margin-left:auto}
+
+  .editor-wrap{flex:1;overflow:auto;padding:16px 20px}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  thead th{background:#f8fafc;font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;padding:8px 10px;border-bottom:2px solid var(--border);text-align:left;white-space:nowrap}
+  thead th.center{text-align:center}
+  tr:hover td{background:#fafbff}
+  td{padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+  td.seg-num{color:var(--gray);font-size:11px;width:32px;text-align:center;padding-top:10px}
+  td.source-cell{width:22%;font-size:12px;color:#374151;line-height:1.5}
+  td.target-cell{width:22%}
+  td.tm-cell{width:22%;font-size:11px;color:#6b7280;line-height:1.5;font-style:italic}
+  td.match-cell{width:90px;text-align:center}
+  td.status-cell{width:75px;text-align:center}
+  td.action-cell{width:75px;text-align:center}
+  .target-input{width:100%;border:1px solid transparent;border-radius:4px;padding:4px 6px;font-size:12px;font-family:inherit;line-height:1.5;background:transparent;resize:none;min-height:36px}
+  .target-input:focus{outline:none;border-color:var(--accent);background:#fff}
+  .target-input.edited{background:#fffbeb}
+  .badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;white-space:nowrap}
+  .badge-green{background:#dcfce7;color:#15803d}
+  .badge-yellow{background:#fef9c3;color:#92400e}
+  .badge-orange{background:#ffedd5;color:#9a3412}
+  .badge-blue{background:#e0f2fe;color:#0369a1}
+  .badge-gray{background:#f1f5f9;color:#64748b}
+  .badge-purple{background:#f3e8ff;color:#6b21a8}
+  .approve-btn{padding:4px 10px;border-radius:var(--radius);font-size:11px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+  .approve-btn.not-approved{background:#f1f5f9;color:#374151}
+  .approve-btn.not-approved:hover{background:#e2e8f0}
+  .approve-btn.approved{background:#dcfce7;color:#15803d}
+
+  .footer{background:#fff;border-top:1px solid var(--border);padding:10px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .stats{font-size:11px;color:var(--gray);margin-right:auto}
+  .stats span{font-weight:700;color:#374151}
+  .export-group{display:flex;gap:6px;align-items:center}
+  .export-group label{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase}
+
+  .empty-state{text-align:center;padding:60px 20px;color:var(--gray)}
+  .empty-state .icon{font-size:40px;margin-bottom:12px}
+  .empty-state p{font-size:13px}
+
+  .toast{position:fixed;bottom:24px;right:24px;background:#1a1a2e;color:#fff;padding:10px 18px;border-radius:var(--radius);font-size:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+  .toast.show{opacity:1}
+  .tm-updated{font-size:11px;color:var(--green);font-weight:600;display:none}
+  .tm-updated.show{display:inline}
+  .tm-suggestion{margin-top:4px;font-size:10px;color:#2563eb;cursor:pointer;text-decoration:underline;display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Johnson &amp; Johnson Translation Review Platform</div>
+  <div class="lang-group">
+    <label>Source</label>
+    <select id="srcLang">
+      <option value="en-US">EN – English (US)</option>
+      <option value="en-GB">EN – English (UK)</option>
+      <option value="fr-FR">FR – French</option>
+      <option value="de-DE">DE – German</option>
+      <option value="es-ES">ES – Spanish</option>
+      <option value="it-IT">IT – Italian</option>
+      <option value="pt-BR">PT – Portuguese (BR)</option>
+      <option value="ja-JP">JA – Japanese</option>
+      <option value="zh-CN">ZH – Chinese (Simplified)</option>
+      <option value="ko-KR">KO – Korean</option>
+    </select>
+  </div>
+  <div class="arrow">→</div>
+  <div class="lang-group">
+    <label>Target</label>
+    <select id="tgtLang">
+      <option value="es-ES">ES – Spanish</option>
+      <option value="fr-FR">FR – French</option>
+      <option value="de-DE">DE – German</option>
+      <option value="it-IT">IT – Italian</option>
+      <option value="pt-BR">PT – Portuguese (BR)</option>
+      <option value="ja-JP">JA – Japanese</option>
+      <option value="zh-CN">ZH – Chinese (Simplified)</option>
+      <option value="ko-KR">KO – Korean</option>
+      <option value="en-US">EN – English (US)</option>
+      <option value="en-GB">EN – English (UK)</option>
+    </select>
+  </div>
+  <div class="lang-group">
+    <label>TM</label>
+    <select id="tmSelect">
+      <option value="en-es-jnj-medtech" selected>EN-ES JnJ MedTech.tmx</option>
+      <option value="en-es-global">EN-ES Global.tmx</option>
+      <option value="en-fr-jnj-medtech">EN-FR JnJ MedTech.tmx</option>
+      <option value="en-de-jnj-medtech">EN-DE JnJ MedTech.tmx</option>
+      <option value="custom">Browse server…</option>
+    </select>
+  </div>
+  <div class="header-right">
+    <span class="tm-updated" id="tmUpdated">✓ TM Updated</span>
+    <button class="btn btn-outline" onclick="approveAll()">Approve All</button>
+    <button class="btn btn-green" onclick="saveAndUpdateTM()">Save &amp; Update TM</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="input-area">
+    <div class="instructions">
+      <h3 style="margin-bottom:6px">Instructions</h3>
+      <ol>
+        <li>Select source and target languages.</li>
+        <li>Select translation memory.</li>
+        <li>Paste the source text below.</li>
+        <li>Click <strong>Look up TM &amp; Translate with Language Weaver</strong>: the platform will first retrieve any matches from the TM (100% exact and 90%+ fuzzy), then send the remaining segments to Language Weaver for MT.</li>
+        <li>Alternatively, paste a translation manually in the right panel and click <strong>Segment &amp; Load</strong>.</li>
+        <li>Review each segment. The <em>TM Match</em> column shows the matched TM text for reference. For fuzzy matches, click <em>Use TM</em> to apply the TM suggestion to the target.</li>
+        <li>Approve each segment with <strong>Approve</strong>, or use <strong>Approve All</strong>. Press <strong>Ctrl+Enter</strong> to approve and jump to the next segment.</li>
+        <li>Click <strong>Save &amp; Update TM</strong> to confirm all segments and push new ones to the TM.</li>
+        <li>Export your translation as <strong>XLIFF</strong>, <strong>Excel</strong>, <strong>XML</strong> or <strong>RTF</strong>.</li>
+      </ol>
+    </div>
+
+    <h3 style="margin-bottom:10px">Paste Content</h3>
+    <div class="input-panels">
+      <div>
+        <label style="font-size:11px;font-weight:600;color:var(--gray);display:block;margin-bottom:4px">SOURCE TEXT</label>
+        <textarea id="srcText" placeholder="Paste source text here…"></textarea>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:600;color:var(--gray);display:block;margin-bottom:4px">TRANSLATION — filled automatically or paste manually</label>
+        <textarea id="tgtText" placeholder="Filled automatically after clicking 'Look up TM & Translate with Language Weaver', or paste manually…"></textarea>
+      </div>
+    </div>
+    <div class="input-actions">
+      <button class="btn btn-lw" id="lwBtn" onclick="tmFirstThenLW()">🔍 Look up TM &amp; Translate with Language Weaver</button>
+      <button class="btn btn-primary" onclick="segmentAndLoad()">Segment &amp; Load</button>
+      <button class="btn btn-outline" onclick="clearAll()">Clear</button>
+      <span class="tm-note">🔗 TM Server: <strong>Connected (simulated)</strong> &nbsp;|&nbsp; Aprimo: <strong>Ready</strong></span>
+    </div>
+  </div>
+
+  <div class="editor-wrap" id="editorWrap">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">📋</div>
+      <p>Paste source text above, then click <strong>Look up TM &amp; Translate with Language Weaver</strong>, or paste a translation manually and click <strong>Segment &amp; Load</strong>.</p>
+    </div>
+    <table id="segTable" style="display:none">
+      <thead>
+        <tr>
+          <th class="center">#</th>
+          <th>Source</th>
+          <th>Target</th>
+          <th>TM Match Text</th>
+          <th class="center">Match</th>
+          <th class="center">Status</th>
+          <th class="center">Approve</th>
+        </tr>
+      </thead>
+      <tbody id="segBody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <div class="stats" id="stats"></div>
+    <div class="export-group">
+      <label>Export as</label>
+      <button class="btn btn-outline btn-sm" onclick="exportFile('xliff')">XLIFF</button>
+      <button class="btn btn-outline btn-sm" onclick="exportFile('xlsx')">Excel</button>
+      <button class="btn btn-outline btn-sm" onclick="exportFile('xml')">XML</button>
+      <button class="btn btn-outline btn-sm" onclick="exportFile('rtf')">RTF</button>
+    </div>
+  </div>
+  <div style="text-align:center;padding:6px;font-size:11px;color:var(--gray);background:#fff;border-top:1px solid var(--border)">
+    &copy; Francisco P&eacute;rez Escudero 2026
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SAMPLE TM ──────────────────────────────────────────────────────────
+const TM = [
+  {src:"Welcome to our platform.",                          tgt:"Bienvenido a nuestra plataforma."},
+  {src:"Please read the instructions carefully.",           tgt:"Por favor, lea las instrucciones cuidadosamente."},
+  {src:"Click the button to continue.",                     tgt:"Haga clic en el botón para continuar."},
+  {src:"Your session will expire in 10 minutes.",           tgt:"Su sesión expirará en 10 minutos."},
+  {src:"Thank you for your submission.",                    tgt:"Gracias por su envío."},
+  {src:"An error has occurred.",                            tgt:"Se ha producido un error."},
+  {src:"Please contact our support team for assistance.",   tgt:"Por favor, contacte con nuestro equipo de soporte para obtener ayuda."},
+  {src:"File saved successfully.",                          tgt:"Archivo guardado correctamente."},
+  {src:"All modifications have been stored in the system.", tgt:"Todas las modificaciones han sido almacenadas en el sistema."},
+  {src:"Ensure that every translation unit is checked prior to final approval.", tgt:"Asegúrese de que cada unidad de traducción sea revisada antes de la aprobación final."},
+];
+
+// ── LW DICTIONARY (simulated MT) ───────────────────────────────────────
+const LW_DICT = {
+  "Welcome to our platform.":                         "Bienvenido a nuestra plataforma.",
+  "Please read the instructions carefully.":          "Por favor, lea las instrucciones detenidamente.",
+  "Click the button to continue.":                    "Pulse el botón para continuar.",
+  "Your session will expire in 10 minutes.":          "Su sesión caducará en 10 minutos.",
+  "Thank you for your submission.":                   "Gracias por su envío.",
+  "An error has occurred.":                           "Se ha producido un error.",
+  "Please contact support for assistance.":           "Póngase en contacto con el servicio de asistencia.",
+  "File saved successfully.":                         "Archivo guardado correctamente.",
+  "All changes have been recorded.":                  "Todos los cambios han sido registrados.",
+  "Make sure to review each segment before approving.": "Asegúrese de revisar cada segmento antes de aprobarlo."
+};
+
+let segments = [];
+
+// ── SEGMENTATION ───────────────────────────────────────────────────────
+function segmentText(text){
+  return text
+    .replace(/([.!?])\s+(?=[A-ZÁÉÍÓÚÜÑ])/g,'$1\n')
+    .replace(/([.!?])\s*\n/g,'$1\n')
+    .split('\n').map(s=>s.trim()).filter(s=>s.length>0);
+}
+
+// ── FUZZY MATCH ────────────────────────────────────────────────────────
+function levenshtein(a,b){
+  const m=a.length,n=b.length;
+  const dp=Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>i===0?j:j===0?i:0));
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return dp[m][n];
+}
+function similarity(a,b){
+  a=a.toLowerCase();b=b.toLowerCase();
+  if(a===b)return 100;
+  const maxLen=Math.max(a.length,b.length);
+  return maxLen===0?100:Math.round((1-levenshtein(a,b)/maxLen)*100);
+}
+// Returns best TM match with score, type, and matched texts
+// Threshold: 100% = exact, 90-99% = high fuzzy, 75-89% = low fuzzy, <75 = no match
+function lookupTM(srcSeg){
+  let best=null,bestScore=0;
+  for(const e of TM){
+    const s=similarity(srcSeg,e.src);
+    if(s>bestScore){bestScore=s;best=e;}
+  }
+  if(bestScore===100) return {score:100,type:'exact',tmSrc:best.src,tmTgt:best.tgt};
+  if(bestScore>=90)   return {score:bestScore,type:'high_fuzzy',tmSrc:best.src,tmTgt:best.tgt};
+  if(bestScore>=75)   return {score:bestScore,type:'low_fuzzy',tmSrc:best.src,tmTgt:best.tgt};
+  return {score:null,type:'none',tmSrc:null,tmTgt:null};
+}
+
+// ── TM-FIRST + LW WORKFLOW ─────────────────────────────────────────────
+function tmFirstThenLW(){
+  const srcRaw=document.getElementById('srcText').value.trim();
+  if(!srcRaw){toast('Please paste source text first.');return;}
+  const btn=document.getElementById('lwBtn');
+  btn.textContent='⏳ Checking TM…';btn.disabled=true;
+  setTimeout(()=>{
+    const segs=segmentText(srcRaw);
+    let exactCount=0,highFuzzyCount=0,lowFuzzyCount=0,mtCount=0;
+    const resolved=segs.map(s=>{
+      const tm=lookupTM(s);
+      if(tm.type==='exact'){
+        exactCount++;
+        return {tgt:tm.tmTgt,matchType:'exact',score:100,fromTM:true,tmSrc:tm.tmSrc,tmTgt:tm.tmTgt};
+      }
+      if(tm.type==='high_fuzzy'){
+        highFuzzyCount++;
+        // Use TM suggestion as starting point, tag as high fuzzy
+        return {tgt:tm.tmTgt,matchType:'high_fuzzy',score:tm.score,fromTM:false,tmSrc:tm.tmSrc,tmTgt:tm.tmTgt};
+      }
+      // Low fuzzy or no match → send to LW
+      const lwTgt=LW_DICT[s]||(s+' [traducción automática]');
+      if(tm.type==='low_fuzzy'){
+        lowFuzzyCount++;
+        return {tgt:lwTgt,matchType:'low_fuzzy',score:tm.score,fromTM:false,tmSrc:tm.tmSrc,tmTgt:tm.tmTgt};
+      }
+      mtCount++;
+      return {tgt:lwTgt,matchType:'mt',score:null,fromTM:false,tmSrc:null,tmTgt:null};
+    });
+    window._lwResolved=resolved;
+    window._lwSrc=segs;
+    document.getElementById('tgtText').value=resolved.map(r=>r.tgt).join(' ');
+    btn.textContent='🔍 Look up TM & Translate with Language Weaver';
+    btn.disabled=false;
+    toast(`TM: ${exactCount} exact, ${highFuzzyCount} high fuzzy (90%+), ${lowFuzzyCount} low fuzzy — LW used for ${mtCount+lowFuzzyCount} segment(s).`);
+    // Auto-load segments
+    segmentAndLoad();
+  },1500);
+}
+
+// ── SEGMENT & LOAD ─────────────────────────────────────────────────────
+function segmentAndLoad(){
+  const srcRaw=document.getElementById('srcText').value.trim();
+  const tgtRaw=document.getElementById('tgtText').value.trim();
+  if(!srcRaw||!tgtRaw){toast('Please provide both source and translation.');return;}
+  const srcSegs=segmentText(srcRaw);
+  const tgtSegs=segmentText(tgtRaw);
+  const resolved=window._lwResolved&&window._lwSrc&&window._lwSrc.join('|')===srcSegs.join('|')
+    ?window._lwResolved:null;
+  segments=srcSegs.map((s,i)=>{
+    if(resolved&&resolved[i]){
+      const r=resolved[i];
+      return {id:i+1,src:s,tgt:r.tgt,match:r.score,matchType:r.matchType,
+              edited:false,approved:false,inTM:r.fromTM,tmSrc:r.tmSrc,tmTgt:r.tmTgt};
+    }
+    const tm=lookupTM(s);
+    return {id:i+1,src:s,tgt:tgtSegs[i]||'',match:tm.score,matchType:tm.type,
+            edited:false,approved:false,inTM:tm.type==='exact',tmSrc:tm.tmSrc,tmTgt:tm.tmTgt};
+  });
+  window._lwResolved=null;window._lwSrc=null;
+  renderTable();
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('segTable').style.display='table';
+  updateStats();
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────
+function matchBadge(seg){
+  if(seg.matchType==='exact')      return `<span class="badge badge-green">100% Exact</span>`;
+  if(seg.matchType==='high_fuzzy') return `<span class="badge badge-yellow">${seg.match}% Fuzzy</span>`;
+  if(seg.matchType==='low_fuzzy')  return `<span class="badge badge-orange">${seg.match}% Fuzzy</span>`;
+  if(seg.matchType==='mt')         return `<span class="badge badge-blue">MT</span>`;
+  return `<span class="badge badge-gray">No Match</span>`;
+}
+function statusBadge(seg){
+  if(seg.approved) return `<span class="badge badge-purple">✓ Approved</span>`;
+  if(seg.edited)   return `<span class="badge badge-yellow">Edited</span>`;
+  return `<span class="badge badge-gray">Pending</span>`;
+}
+function tmMatchCell(seg){
+  if(!seg.tmSrc) return '<span style="color:#cbd5e1;font-size:11px">—</span>';
+  let html=`<span style="font-size:11px;color:#374151">${esc(seg.tmSrc)}</span>
+            <br><span style="font-size:11px;color:#6b7280;font-style:italic">${esc(seg.tmTgt)}</span>`;
+  if(seg.matchType!=='exact'){
+    html+=`<a class="tm-suggestion" onclick="useTMSuggestion(${seg.id})">↩ Use TM</a>`;
+  }
+  return html;
+}
+function renderTable(){
+  const tbody=document.getElementById('segBody');
+  tbody.innerHTML=segments.map(seg=>`
+    <tr id="row-${seg.id}">
+      <td class="seg-num">${seg.id}</td>
+      <td class="source-cell">${esc(seg.src)}</td>
+      <td class="target-cell">
+        <textarea class="target-input${seg.edited?' edited':''}"
+          id="tgt-${seg.id}"
+          onchange="onEdit(${seg.id},this.value)"
+          oninput="autoResize(this)"
+          onkeydown="onKeydown(event,${seg.id})"
+          rows="2">${esc(seg.tgt)}</textarea>
+      </td>
+      <td class="tm-cell" id="tmcell-${seg.id}">${tmMatchCell(seg)}</td>
+      <td class="match-cell">${matchBadge(seg)}</td>
+      <td class="status-cell" id="stat-${seg.id}">${statusBadge(seg)}</td>
+      <td class="action-cell">
+        <button class="approve-btn ${seg.approved?'approved':'not-approved'}"
+          id="appbtn-${seg.id}" onclick="toggleApprove(${seg.id})">
+          ${seg.approved?'✓ Done':'Approve'}
+        </button>
+      </td>
+    </tr>`).join('');
+  document.querySelectorAll('.target-input').forEach(autoResize);
+}
+function autoResize(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function useTMSuggestion(id){
+  const seg=segments.find(s=>s.id===id);
+  if(!seg||!seg.tmTgt)return;
+  seg.tgt=seg.tmTgt;seg.edited=true;
+  const el=document.getElementById(`tgt-${id}`);
+  el.value=seg.tmTgt;el.classList.add('edited');
+  autoResize(el);
+  document.getElementById(`stat-${id}`).innerHTML=statusBadge(seg);
+  updateStats();
+  toast('TM suggestion applied.');
+}
+function onEdit(id,val){
+  const seg=segments.find(s=>s.id===id);
+  if(!seg)return;
+  seg.tgt=val;seg.edited=true;
+  document.getElementById(`tgt-${id}`).classList.add('edited');
+  document.getElementById(`stat-${id}`).innerHTML=statusBadge(seg);
+  updateStats();
+}
+function onKeydown(e,id){
+  if(e.ctrlKey&&e.key==='Enter'){
+    e.preventDefault();
+    const seg=segments.find(s=>s.id===id);
+    if(seg){seg.approved=true;}
+    const btn=document.getElementById(`appbtn-${id}`);
+    if(btn){btn.className='approve-btn approved';btn.textContent='✓ Done';}
+    const stat=document.getElementById(`stat-${id}`);
+    if(stat)stat.innerHTML=statusBadge(seg);
+    updateStats();
+    const next=segments.find(s=>s.id>id);
+    if(next){const el=document.getElementById(`tgt-${next.id}`);if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}}
+    else toast('All segments reviewed.');
+  }
+}
+function toggleApprove(id){
+  const seg=segments.find(s=>s.id===id);if(!seg)return;
+  seg.approved=!seg.approved;
+  const btn=document.getElementById(`appbtn-${id}`);
+  btn.className='approve-btn '+(seg.approved?'approved':'not-approved');
+  btn.textContent=seg.approved?'✓ Done':'Approve';
+  document.getElementById(`stat-${id}`).innerHTML=statusBadge(seg);
+  updateStats();
+}
+function approveAll(){segments.forEach(s=>{s.approved=true;});renderTable();updateStats();toast('All segments approved.');}
+function updateStats(){
+  const total=segments.length,approved=segments.filter(s=>s.approved).length,edited=segments.filter(s=>s.edited).length;
+  document.getElementById('stats').innerHTML=
+    `<span>${total}</span> segments &nbsp;|&nbsp; <span>${approved}</span> approved &nbsp;|&nbsp; <span>${edited}</span> edited`;
+}
+
+// ── SAVE & UPDATE TM ───────────────────────────────────────────────────
+function saveAndUpdateTM(){
+  if(!segments.length){toast('No segments to save.');return;}
+  const newEntries=segments.filter(s=>s.approved&&!s.inTM);
+  newEntries.forEach(s=>{TM.push({src:s.src,tgt:s.tgt});s.inTM=true;});
+  const el=document.getElementById('tmUpdated');
+  el.classList.add('show');setTimeout(()=>el.classList.remove('show'),4000);
+  toast(`Saved. ${newEntries.length} new segment(s) pushed to TM.`);
+}
+function clearAll(){
+  segments=[];
+  document.getElementById('srcText').value='';
+  document.getElementById('tgtText').value='';
+  document.getElementById('emptyState').style.display='block';
+  document.getElementById('segTable').style.display='none';
+  document.getElementById('stats').innerHTML='';
+  window._lwResolved=null;window._lwSrc=null;
+}
+
+// ── EXPORT ─────────────────────────────────────────────────────────────
+function exportFile(fmt){
+  if(!segments.length){toast('No segments to export.');return;}
+  const src=document.getElementById('srcLang').value;
+  const tgt=document.getElementById('tgtLang').value;
+  const ts=new Date().toISOString().slice(0,19).replace(/[:]/g,'-');
+  if(fmt==='xliff') exportXLIFF(src,tgt,ts);
+  else if(fmt==='xlsx') exportXLSX(ts);
+  else if(fmt==='xml') exportXML(src,tgt,ts);
+  else if(fmt==='rtf') exportRTF(ts);
+}
+function downloadBlob(content,name,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();
+}
+function matchLabel(s){
+  if(s.matchType==='exact') return '100% Exact';
+  if(s.matchType==='high_fuzzy') return s.match+'% High Fuzzy';
+  if(s.matchType==='low_fuzzy') return s.match+'% Low Fuzzy';
+  if(s.matchType==='mt') return 'MT';
+  return 'No Match';
+}
+function exportXLIFF(src,tgt,ts){
+  const units=segments.map(s=>`  <trans-unit id="${s.id}" approved="${s.approved}">
+    <source xml:lang="${src}">${esc(s.src)}</source>
+    <target xml:lang="${tgt}" state="${s.approved?'final':'needs-review-translation'}">${esc(s.tgt)}</target>
+    <note>Match: ${matchLabel(s)}</note>
+  </trans-unit>`).join('\n');
+  downloadBlob(`<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="${src}" target-language="${tgt}" datatype="plaintext" original="review-${ts}">
+    <body>\n${units}\n    </body>
+  </file>
+</xliff>`,`translation-${ts}.xliff`,'application/xml');
+  toast('XLIFF exported.');
+}
+function exportXLSX(ts){
+  const data=[['#','Source','Target','TM Match Text','TM Match Target','Match','Status','Approved']];
+  segments.forEach(s=>data.push([s.id,s.src,s.tgt,s.tmSrc||'',s.tmTgt||'',matchLabel(s),
+    s.approved?'Approved':s.edited?'Edited':'Pending',s.approved?'Yes':'No']));
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=[{wch:4},{wch:35},{wch:35},{wch:35},{wch:35},{wch:16},{wch:12},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws,'Translation Review');
+  XLSX.writeFile(wb,`translation-${ts}.xlsx`);
+  toast('Excel exported.');
+}
+function exportXML(src,tgt,ts){
+  const units=segments.map(s=>`  <segment id="${s.id}" approved="${s.approved}">
+    <source lang="${src}">${esc(s.src)}</source>
+    <target lang="${tgt}">${esc(s.tgt)}</target>
+    <tm-match type="${s.matchType}" score="${s.match||''}" tm-source="${esc(s.tmSrc||'')}" tm-target="${esc(s.tmTgt||'')}"/>
+    <status>${s.approved?'approved':s.edited?'edited':'pending'}</status>
+  </segment>`).join('\n');
+  downloadBlob(`<?xml version="1.0" encoding="UTF-8"?>
+<translation-file created="${ts}" source-lang="${src}" target-lang="${tgt}">
+${units}
+</translation-file>`,`translation-${ts}.xml`,'application/xml');
+  toast('XML exported.');
+}
+function toRtfUnicode(str){
+  return (str||'').split('').map(c=>{const code=c.charCodeAt(0);return code<128?c:`\\u${code}?`;}).join('');
+}
+function exportRTF(ts){
+  const lines=segments.map(s=>
+    `{\\b [${s.id}] SOURCE:} ${toRtfUnicode(s.src)}\\par\n{\\b [${s.id}] TARGET:} ${toRtfUnicode(s.tgt)}\\par\n\\par`
+  ).join('\n');
+  downloadBlob(`{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\n{\\fonttbl{\\f0\\froman\\fcharset0 Times New Roman;}}\n{\\colortbl;\\red0\\green0\\blue0;}\n\\f0\\fs24\\cf1\n${lines}\n}`,
+    `translation-${ts}.rtf`,'application/rtf');
+  toast('RTF exported.');
+}
+
+// ── SAMPLE DATA ────────────────────────────────────────────────────────
+window.onload=()=>{
+  document.getElementById('srcText').value=
+`Welcome to our platform. Please read the instructions carefully. Click the button to continue.
+Your session will expire in 10 minutes. Thank you for your submission. An error has occurred.
+Please contact support for assistance. File saved successfully. All changes have been recorded.
+Make sure to review each segment before approving.`;
+};
+</script>
+</body>
+</html>
